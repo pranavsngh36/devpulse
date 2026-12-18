@@ -16,4 +16,5 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 -m unittest discover -s tests -v
-      - run: python3 devpulse.py
+      - run: python3 devpulse.py --scan
+      - run: python3 devpulse.py --report

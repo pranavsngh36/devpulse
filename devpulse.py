@@ -120,15 +120,35 @@ class GitHub:
         return self.request("/issues", {"title": title, "body": body})
 
 
+def trusted_issues(issues: list[dict]) -> list[dict]:
+    """Only the GitHub Actions bot's issues can control the public planner."""
+    return [i for i in issues if (i.get("user") or {}).get("login") == "github-actions[bot]"]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--publish", action="store_true", help="Create one real GitHub issue if eligible.")
     parser.add_argument("--tasks", type=Path, default=ROOT / "tasks.json")
+    parser.add_argument("--scan", action="store_true", help="Prioritize repository findings before catalog tasks.")
+    parser.add_argument("--report", action="store_true", help="Print a JSON repository report without publishing.")
+    parser.add_argument("--root", type=Path, default=ROOT, help="Local repository root for scan mode.")
     args = parser.parse_args(argv)
+    if args.report and args.publish:
+        parser.error("--report cannot publish issues.")
     try:
         tasks = load_tasks(args.tasks)
+        if args.scan or args.report:
+            from analyzer import scan_repository, as_tasks, report_json
+            report = scan_repository(args.root)
+            if args.report:
+                print(report_json(report))
+                return 0
+            # Reserve scan-* IDs so static catalog items cannot shadow findings.
+            if any(task.id.startswith("scan-") for task in tasks):
+                raise ValueError("Static catalog task IDs must not start with scan-.")
+            tasks = as_tasks(report) + tasks
         client = GitHub(os.environ.get("GITHUB_REPOSITORY", ""), os.environ.get("GITHUB_TOKEN", "")) if args.publish else None
-        task, reason = choose_task(tasks, client.issues() if client else [])
+        task, reason = choose_task(tasks, trusted_issues(client.issues()) if client else [])
         print(reason)
         if not task:
             return 0

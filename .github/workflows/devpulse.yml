@@ -23,8 +23,10 @@ jobs:
           persist-credentials: false
       - name: Validate planner
         run: python3 -m unittest discover -s tests -v
+      - name: Repository analysis report
+        run: python3 devpulse.py --report
       - name: Prepare the next engineering task
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-        run: python3 devpulse.py --publish
+        run: python3 devpulse.py --scan --publish
