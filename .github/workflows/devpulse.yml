@@ -1,0 +1,30 @@
+name: DevPulse daily planner
+
+on:
+  schedule:
+    - cron: '37 2 * * *' # 08:07 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: devpulse-daily
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Validate planner
+        run: python3 -m unittest discover -s tests -v
+      - name: Prepare the next engineering task
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: python3 devpulse.py --publish
