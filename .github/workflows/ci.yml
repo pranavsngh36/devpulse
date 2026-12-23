@@ -18,3 +18,10 @@ jobs:
       - run: python3 -m unittest discover -s tests -v
       - run: python3 devpulse.py --scan
       - run: python3 devpulse.py --report
+      - name: Test Java token-bucket limiter
+        run: |
+          mkdir -p /tmp/devpulse-rate-limiter-classes
+          javac -d /tmp/devpulse-rate-limiter-classes \
+            labs/rate-limiter/src/TokenBucketRateLimiter.java \
+            labs/rate-limiter/test/TokenBucketRateLimiterTest.java
+          java -cp /tmp/devpulse-rate-limiter-classes TokenBucketRateLimiterTest
