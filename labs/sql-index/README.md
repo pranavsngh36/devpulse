@@ -33,13 +33,15 @@ The `CREATE INDEX` statement runs **between** the two `EXPLAIN` statements; the 
 
 ## Observed results
 
-Real execution plans are printed by the GitHub Actions `mysql-index` job and can be inspected in its logs. The repository deliberately does **not** provide guessed plan row counts, elapsed times, latency improvements or throughput numbers: those require measurements on the actual MySQL server used to run the lab. The fixture's **exact** expected counts (10,000 rows; 100 matches for customer 42) are verified in the script.
+The first verified run on **2026-12-29** against the GitHub Actions MySQL 8.4 service produced the observed plans below ([workflow run](https://github.com/pranavsngh36/devpulse/actions/runs/52580111776)). These row counts are **optimizer estimates**, not measured rows read or execution time. Later runs print their own plans; different server versions and statistics may produce different estimates. No benchmark timing, latency improvement, or throughput claim is made. The fixture's **exact** expected counts (10,000 rows; 100 matches for customer 42) are verified in the script.
 
 | Observation | Before adding index | After adding index |
 | --- | --- | --- |
 | Query | Identical `customer_id = 42` predicate | Identical `customer_id = 42` predicate |
 | Candidate customer index | Not present | `idx_events_customer` |
-| Plan and selected `key` | Captured via live `EXPLAIN`; script expects `NULL` | Captured via live `EXPLAIN`; script expects `idx_events_customer` |
+| Observed access type | `ALL` (table scan) | `ref` (indexed lookup) |
+| Observed selected `key` | `NULL` | `idx_events_customer` |
+| Observed estimated rows | 9,803 | 100 |
 | Number of matching rows | Verified as 100 | Verified as 100 |
 | Measured execution time | Not measured | Not measured |
 
